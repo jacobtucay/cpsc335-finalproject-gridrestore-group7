@@ -218,8 +218,28 @@ def greedy_select(items, capacity):
     Return (chosen_ids, total_value, total_weight), chosen_ids in the order taken.
     Target: O(n log n).
     """
-    raise NotImplementedError("Part 4: greedy_select")
+    #    order the items by value per unit of weight w/ the highest first.
+    #    merge_sort puts the smallest key first so we use the negative ratio
+    #    as the key. The best ratio becomes the smallest key and comes first.
+    #    merge_sort is stable so equal ratios keep their original order.
+    def negative_ratio(item):
+        return -(item["value"] / item["weight"])
 
+    ordered = merge_sort(items, key=negative_ratio)
+
+    # 2) instruct to walk that order and take every item that still fits
+    chosen_ids = []
+    total_value = 0
+    total_weight = 0
+    for item in ordered:
+        if total_weight + item["weight"] <= capacity:   # checks if it still fits
+            chosen_ids.append(item["id"])
+            total_value += item["value"]
+            total_weight += item["weight"]
+        # an item that does not fit is skipped and we continue walking
+        # a lighter item later in the order may still fit
+
+    return chosen_ids, total_value, total_weight
 
 # =====================================================================
 # PART 5 - Dynamic programming: 0/1 knapsack                (Weeks 6-7)
@@ -236,7 +256,42 @@ def dp_select(items, capacity):
     Return (chosen_ids, total_value, total_weight). chosen_ids in the same order
     as the items list. Target: O(n * capacity) time.
     """
-    raise NotImplementedError("Part 5: dp_select")
+    if capacity < 0:              # a negative capacity 
+        capacity = 0
+    n = len(items)
+
+    # best[i][c] = best total value using only the first i items with capacity c
+    # the table has n + 1 rows and capacity + 1 columns 
+    # starts with all zeros so row 0 is already correct
+    best = []
+    for i in range(n + 1):
+        best.append([0] * (capacity + 1))
+
+    # fills the table one row at a time
+    for i in range(1, n + 1):
+        weight = items[i - 1]["weight"]      # item i is stored at index i - 1
+        value = items[i - 1]["value"]
+        for c in range(capacity + 1):
+            best[i][c] = best[i - 1][c]                  # skip item i
+            if weight <= c:                              # take it if it fits
+                value_if_taken = best[i - 1][c - weight] + value
+                if value_if_taken > best[i][c]:
+                    best[i][c] = value_if_taken          # determines taking it is better
+
+    # walk back from best[n][capacity] to find which items were taken
+    chosen_ids = []
+    total_weight = 0
+    c = capacity
+    for i in range(n, 0, -1):                # starts at the last item first
+        if best[i][c] != best[i - 1][c]:     # the value changed so item i was taken
+            item = items[i - 1]
+            chosen_ids.append(item["id"])
+            total_weight += item["weight"]
+            c -= item["weight"]              # the rest must fit in what is left
+
+    chosen_ids.reverse()                     # flips to items proper order
+    total_value = best[n][capacity]          # determines the bottom right cell is the best total
+    return chosen_ids, total_value, total_weight
 
 
 # =====================================================================
@@ -252,7 +307,26 @@ def bfs_reachable(graph, start, blocked_edge=None):
     Return a dict  node -> number of hops from start  for every reachable node
     (start itself has 0). Use collections.deque as the queue. Target: O(V + E).
     """
-    raise NotImplementedError("Part 6: bfs_reachable")
+    def is_blocked(a, b):
+        """True if the edge between a and b is the blocked one (either direction)."""
+        if blocked_edge is None:
+            return False
+        u, v = blocked_edge
+        return (a == u and b == v) or (a == v and b == u)
+
+    hops = {start: 0}             # node points number of hops from start
+    queue = deque([start])        # nodes waiting to be explored with the oldest first
+
+    while queue:
+        node = queue.popleft()                    # takes the oldest waiting node
+        for neighbor, _weight in graph.get(node, []):
+            if is_blocked(node, neighbor):
+                continue                          # this edge may not be used
+            if neighbor not in hops:              # first time we reach this node
+                hops[neighbor] = hops[node] + 1   # one hop further than node
+                queue.append(neighbor)
+
+    return hops
 
 
 def dijkstra(graph, start):
@@ -263,7 +337,27 @@ def dijkstra(graph, start):
       prev[node] : the node just before it on that path (prev[start] = None)
     Only reachable nodes appear in dist and prev. Target: O((V + E) log V).
     """
-    raise NotImplementedError("Part 6: dijkstra")
+    dist = {start: 0}             # best distance found so far to each node
+    prev = {start: None}          # the node just before it on that best path
+    done = set()                  # nodes whose shortest distance is final
+
+    heap = MinHeap()
+    heap.push(0, start)           # priority = distance from start
+
+    while len(heap) > 0:
+        d, node = heap.pop()                      # closest node not finished yet
+        if node in done:
+            continue                              # old entry for a finished node
+        done.add(node)
+
+        for neighbor, weight in graph.get(node, []):
+            new_dist = d + weight                 # distance if we go through node
+            if neighbor not in dist or new_dist < dist[neighbor]:
+                dist[neighbor] = new_dist         # found a shorter way and to record it
+                prev[neighbor] = node
+                heap.push(new_dist, neighbor)
+
+    return dist, prev
 
 
 def path_to(prev, target):
@@ -288,8 +382,41 @@ def mst_kruskal(nodes, edges):
     in different components. Return (tree_edges, total_cost), tree_edges as
     (u, v, cost) in the order added. Target: O(E log E).
     """
-    raise NotImplementedError("Part 6: mst_kruskal")
+    # parent[x] leads toward the leader of the group x is in
+    # At the start every node is alone so every node is its own leader
+    parent = {}
+    for node in nodes:
+        parent[node] = node
 
+    def find(x):
+        """Return the leader of the group that x belongs to."""
+        if x not in parent:                   # a node missing from nodes starts alone
+            parent[x] = x
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]     # skips a step next time
+            x = parent[x]
+        return x
+
+    # sorts the edges by cost, cheapest first
+    def edge_cost(edge):
+        return edge[2]
+
+    ordered = merge_sort(edges, key=edge_cost)
+
+    # add each edge whose two ends are in different groups
+    tree_edges = []
+    total_cost = 0
+    for u, v, cost in ordered:
+        leader_u = find(u)
+        leader_v = find(v)
+        if leader_u != leader_v:              # different groups means no loop is made
+            parent[leader_u] = leader_v       # merges the two groups into one
+            tree_edges.append((u, v, cost))
+            total_cost += cost
+        # same leader, u and v are already connected so this edge
+        # would close a loop and we skip it
+
+    return tree_edges, total_cost
 
 # =====================================================================
 # PART 7 - String matching                                     (Week 12)
