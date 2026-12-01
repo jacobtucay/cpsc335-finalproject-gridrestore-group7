@@ -349,7 +349,16 @@ def tour_brute_force(start, stops, dist):
     (do not repeat start at the end). If stops is empty return ([start], 0).
     Target: O(n!) - only for about 9 stops or fewer.
     """
-    raise NotImplementedError("Part 8: tour_brute_force")
+    if not stops:
+        return [start], 0
+
+    best_order, best_cost = None, None
+    for perm in permutations(stops):           # every possible order: n! of them
+        order = [start] + list(perm)
+        cost = tour_cost(order, dist)
+        if best_cost is None or cost < best_cost:   # strict < keeps the first best on ties
+            best_order, best_cost = order, cost
+    return best_order, best_cost
 
 
 def tour_heuristic(start, stops, dist):
@@ -361,7 +370,35 @@ def tour_heuristic(start, stops, dist):
        reversal helps
     Return (order, cost) in the same format as tour_brute_force.
     """
-    raise NotImplementedError("Part 8: tour_heuristic")
+    if not stops:
+        return [start], 0
+
+    # 1) nearest neighbor: always drive to the closest place we haven't visited
+    order = [start]
+    unvisited = list(stops)
+    current = start
+    while unvisited:
+        nearest = unvisited[0]
+        for s in unvisited[1:]:
+            if dist[current][s] < dist[current][nearest]:
+                nearest = s
+        order.append(nearest)
+        unvisited.remove(nearest)
+        current = nearest
+
+    # 2) 2-opt: reverse a middle segment whenever that makes the tour shorter
+    best_cost = tour_cost(order, dist)
+    improved = True
+    while improved:                             # stop when a full pass finds nothing better
+        improved = False
+        for i in range(1, len(order) - 1):      # i >= 1 so start stays first
+            for j in range(i + 1, len(order)):
+                candidate = order[:i] + order[i:j + 1][::-1] + order[j + 1:]
+                cost = tour_cost(candidate, dist)
+                if cost < best_cost:
+                    order, best_cost = candidate, cost
+                    improved = True
+    return order, best_cost
 
 
 # =====================================================================
