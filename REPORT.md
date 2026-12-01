@@ -11,7 +11,7 @@
 - GitHub repository: https://github.com/jacobtucay/cpsc335-finalproject-gridrestore-group7
 
 ## 3. Self-check result
-
+![check_project result](check_project.png)
 ## 4. Big-O table
 | Part | Function | Time complexity | One sentence: why |
 |---|---|---|---|
