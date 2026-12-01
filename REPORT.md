@@ -32,33 +32,42 @@
 ### Test 1: merge_sort
 | n | seconds | ratio vs previous |
 |---|---|---|
-| 2,000 | 0.0034 | |
-| 4,000 | 0.0063 | 1.87 |
-| 8,000 | 0.0133 | 2.10 |
-| 16,000 | 0.0284 | 2.13 |
-| 32,000 | 0.0634 | 2.24 |
+| 2,000 | 0.0046 | |
+| 4,000 | 0.0103 | 2.25 |
+| 8,000 | 0.0213 | 2.06 |
+| 16,000 | 0.0478 | 2.24 |
+| 32,000 | 0.1045 | 2.19 |
 
-- What ratio do you see when n doubles? About 2.1 to 2.2.
-- Does it match the Big-O? Yes. For O(n log n), doubling n should multiply the time by 2 × log(2n) / log(n), which is a little more than 2 (about 2.1 at these sizes). A purely linear function would give exactly 2, and a quadratic one would give 4. The first ratio (1.87) is a bit low because very short runs are affected more by timing noise.
+- What ratio do you see when n doubles? Between 2.06 and 2.25, about 2.2 on average.
+- Does it match the Big-O? Yes. For O(n log n), doubling n should multiply the time by 2 × log(2n) / log(n), which is a little more than 2 (about 2.1 at these sizes). A linear function would give exactly 2, and a quadratic one would give 4, so these results fit n log n. The small differences between steps come from timing noise, such as other programs running and Python's memory use for the new lists created during merging.
 
 ### Test 2: kmp_search
 | n | seconds | ratio vs previous |
 |---|---|---|
 | 20,000 | 0.0020 | |
-| 40,000 | 0.0036 | 1.78 |
-| 80,000 | 0.0075 | 2.09 |
-| 160,000 | 0.0146 | 1.94 |
-| 320,000 | 0.0394 | 2.69 |
+| 40,000 | 0.0039 | 1.96 |
+| 80,000 | 0.0081 | 2.05 |
+| 160,000 | 0.0231 | 2.85 |
+| 320,000 | 0.0512 | 2.22 |
 
-- What ratio do you see when n doubles? Close to 2 for most steps.
-- Does it match the Big-O? Yes. The pattern length m stays at 5, so O(n + m) is just O(n), and doubling the text should double the time. The last ratio (2.69) is higher than expected. This is most likely because the larger text no longer fits in the CPU's fastest cache, or because of other work on the computer during the run, not because the algorithm does more steps.
+- What ratio do you see when n doubles? About 2 for most steps (1.96, 2.05, 2.22), with one higher step of 2.85.
+- Does it match the Big-O? Yes. The pattern length m stays at 5, so O(n + m) is just O(n), and doubling the text should double the time. Three of the four ratios are close to 2. The 2.85 step is most likely timing noise from the shared cloud server the app runs on, or the larger text no longer fitting in the CPU's fastest cache. It is not because the algorithm does extra work, since the next step goes back down to 2.22 and the graph stays close to a straight line.
 
 ## 6. Greedy vs dynamic programming
-Greedy always takes the item with the best value per hour first. That can fill the shift with a high-ratio item that leaves hours unused, while a slightly lower-ratio set of items fits the hours exactly and restores more in total. DP checks every capacity for every item, so it always finds the best combination. Greedy only looks at one item at a time and never goes back on a choice.
+Setting: shift length of 8 hours, top 30 outages as candidates.
+
+| | Outages chosen | Hours | Restoration points |
+|---|---|---|---|
+| Greedy | OUT-1019 (2 h, 798), OUT-1022 (1 h, 354), OUT-1015 (3 h, 673), OUT-1004 (1 h, 14), OUT-1016 (1 h, 8) | 8 | 1,847 |
+| DP | OUT-1019 (2 h, 798), OUT-1015 (3 h, 673), OUT-1028 (3 h, 503) | 8 | 1,974 |
+
+DP restores 127 more points than greedy in the same 8 hours.
+
+Greedy sorts the outages by points per hour and takes each one that still fits. It takes OUT-1019 (399 points per hour), then OUT-1022 (354 per hour), then OUT-1015 (about 224 per hour), which uses 6 hours. The next best outage, OUT-1028 (503 points), needs 3 hours, but only 2 are left, so greedy skips it and fills the last 2 hours with two small outages worth only 22 points together. DP sees that skipping OUT-1022 frees up enough time for OUT-1028. Those 3 hours earn 503 points with DP, compared to 376 points (354 + 14 + 8) with greedy. Greedy never goes back on an earlier choice, so it cannot make this trade. DP compares every combination of items and hours, so it always finds the best total.
 
 ## 7. The NP-hard part
-- Up to how many stops does brute force finish in under 5 seconds? 10 stops took about 4.3 seconds, and 9 stops took about 0.5 seconds. Each extra stop multiplies the time by roughly the new number of stops (10 stops is 10 times slower than 9).
-- In one example, how far was the heuristic from the exact answer? The heuristic was within 1 minute of the exact answer at every size from 6 to 9 stops (for example 346 minutes vs 345 minutes with 9 stops) and found the exact answer at 5 and 10 stops. It finished in under a millisecond every time.
+- Up to how many stops does brute force finish in under 5 seconds? 9 stops. On the live app, brute force took 0.012 seconds with 7 stops and 0.918 seconds with 9 stops. Going from 7 to 9 stops made it about 76 times slower, which is close to 9! / 7! = 72, the growth in the number of orders. Each extra stop multiplies the work by the new number of stops, so 10 stops would take about 10 × 0.918 ≈ 9 seconds, which is over the limit. This is why the app only runs brute force up to 9 stops. With 9 stops, the heuristic still found the optimal 91-minute route.
+- In one example, how far was the heuristic from the exact answer? With 7 stops (Chapman Park, Placentia Flats, Harbor Heights, Euclid Row, Woods Ave, Orangewood, and Bastanchury), both the heuristic and brute force found a 90-minute route, so the heuristic was 0 minutes from the exact answer. Its route was Main Substation → Orangewood → Harbor Heights → Euclid Row → Bastanchury → Woods Ave → Placentia Flats → Chapman Park → Main Substation. Brute force had to check all 7! = 5,040 orders to prove this was the best, while the heuristic only built one route and improved it with 2-opt.
 - Why can't we use brute force for 50 stops? Brute force tries every order, and 50 stops have 50! orders, which is about 3 × 10^64. Even at a billion orders per second, that would take far longer than the age of the universe. The heuristic gives a near-best route in a fraction of a second, which is good enough for a real crew.
 
 ## 8. Limitations
