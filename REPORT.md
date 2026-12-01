@@ -76,4 +76,4 @@ Greedy sorts the outages by points per hour and takes each one that still fits. 
 
 ## 9. Contributions
 - Jacob Tucay (Student A): I wrote Parts 1, 2, 3, and 7: the hash table index with duplicate detection, merge sort, binary search (lower_bound), the min-heap priority queue with tie-breaking, and KMP string matching. I tested edge cases like empty lists, ties, and overlapping matches, set up the GitHub repository, and deployed the app on Streamlit.
-- Andrew Kasanjian (Student B):
+- Andrew Kasanjian (Student B): I was responsible for Parts 4, 5, and 6. These include the greedy shift planner (greedy_select), the 0/1 knapsack dynamic program (dp_select), and the graph algorithms. BFS for the failure check, Dijkstra for the fastest crew routes, and Kruskal with union find for the cheapest power line network. These parts were tested with check_project.py and with edge cases such as an empty item list, zero capacity, a blocked line in both directions, and a disconnected network. I also added the greedy vs DP example from the app's 8 hour shift to the report.
